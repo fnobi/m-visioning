@@ -8,3 +8,5 @@ dist
 .env
 .firebase
 tsconfig.tsbuildinfo
+.env.*
+!.env.example
