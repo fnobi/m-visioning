@@ -1,16 +1,18 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/router";
 import { signOut } from "firebase/auth";
 import styled from "@emotion/styled";
 import { buildTransform } from "css-transform-builder";
 import {
   FaListCheck,
+  FaInbox,
   FaArrowRightToBracket,
   FaChevronRight,
   FaChevronLeft
 } from "react-icons/fa6";
 import type PageEntry from "~/common/PageEntry";
 import { firebaseAuth } from "~/common/firebase-app";
+import { useAuthorizedUser } from "~/common/firebase-auth-tools";
 import {
   alphaColor,
   em,
@@ -20,9 +22,11 @@ import {
 } from "~/common/css-util";
 import {
   PAGE_CARD_SNAPSHOT_LIST,
+  PAGE_DRAFT_LIST,
   PAGE_PLAN_LIST,
   PAGE_TOP
 } from "~/feature/page-path";
+import useSnapshotDraftStore from "~/feature/useSnapshotDraftStore";
 import { pcStyle, spStyle, THEME_COLOR } from "~/feature/emotion-mixin";
 import MockStaticLayout from "~/components/MockStaticLayout";
 import MockActionButton from "~/components/MockActionButton";
@@ -46,6 +50,11 @@ const TABS = [
     label: "入出金予定一覧",
     icon: <FaListCheck />,
     page: PAGE_PLAN_LIST
+  },
+  {
+    label: "下書き",
+    icon: <FaInbox />,
+    page: PAGE_DRAFT_LIST
   }
 ] as const satisfies TabEntry[];
 
@@ -116,9 +125,28 @@ const NaviToggleButton = styled.div(
   })
 );
 
+const DraftNotice = styled.div({
+  marginLeft: "auto",
+  padding: px(0, 16),
+  color: THEME_COLOR.WHITE
+});
+
 const MVisionFrame = ({ children }: { children: ReactNode }) => {
   const router = useRouter();
+  const { myId } = useAuthorizedUser();
+  const { draftList, loadDraftList } = useSnapshotDraftStore();
   const [menuFlag, setMenuFlag] = useState(false);
+
+  useEffect(() => {
+    if (myId) {
+      loadDraftList(myId);
+    }
+  }, [myId, loadDraftList]);
+
+  const draftCount = draftList
+    ? draftList.drafts.length + draftList.invalidDrafts.length
+    : 0;
+
   return (
     <AuthFrame>
       <div style={{ height: px(MENU_HEIGHT) }} />
@@ -159,6 +187,15 @@ const MVisionFrame = ({ children }: { children: ReactNode }) => {
             {menuFlag ? <FaChevronLeft /> : <FaChevronRight />}
           </MockActionButton>
         </NaviToggleButton>
+        {draftCount && !PAGE_DRAFT_LIST.test(router) ? (
+          <DraftNotice>
+            <MockActionButton
+              action={{ type: "page-link", page: PAGE_DRAFT_LIST }}
+            >
+              {`下書き${draftCount}件`}
+            </MockActionButton>
+          </DraftNotice>
+        ) : null}
       </NaviBar>
     </AuthFrame>
   );

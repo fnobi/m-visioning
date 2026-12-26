@@ -12,3 +12,4 @@ export const PAGE_CARD_SNAPSHOT_LIST = PAGE_ROOT.child<
   never,
   { card: string; month: string }
 >("card-snapshot-list");
+export const PAGE_DRAFT_LIST = PAGE_ROOT.child("draft-list");
