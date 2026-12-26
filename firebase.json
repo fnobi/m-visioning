@@ -19,7 +19,7 @@
         "*.local"
       ],
       "predeploy": [
-        "pnpm --filter @m-visioning/functions build"
+        "node packages/functions/scripts/build.mjs"
       ]
     }
   ],

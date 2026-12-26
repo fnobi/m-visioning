@@ -1,12 +1,18 @@
 // workspace:* はCloud Buildで解決できないので、coreをバンドルして
 // 外部パッケージだけを書いたpackage.jsonと一緒にdistへ出す
 import { build } from "esbuild";
+import { fileURLToPath } from "node:url";
 import { rm, readFile, symlink, writeFile } from "node:fs/promises";
+
+// firebase deployからはリポジトリのルートで呼ばれるので、場所を合わせる
+const packageDir = fileURLToPath(new URL("..", import.meta.url));
+process.chdir(packageDir);
 
 const pkg = JSON.parse(await readFile("package.json", "utf8"));
 const { "@m-visioning/core": core, ...dependencies } = pkg.dependencies;
 
 await build({
+  absWorkingDir: packageDir,
   entryPoints: ["src/index.ts"],
   outfile: "dist/index.js",
   bundle: true,

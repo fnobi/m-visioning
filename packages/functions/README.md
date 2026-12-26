@@ -25,9 +25,12 @@ Blazeプランが必要です。
 
    ```bash
    pnpm install
-   pnpm --filter @m-visioning/functions build
-   pnpm exec firebase deploy --project m-visioning --only functions
+   node packages/functions/scripts/build.mjs
+   ./node_modules/.bin/firebase deploy --project m-visioning --only functions
    ```
+
+   predeployではpnpmを使わない。Node同梱の古いCorepackがpnpm 12を起動できず、
+   `Cannot find module .../bin/pnpm.cjs` で止まることがあるため。
 
 4. Functionsの実行サービスアカウントに、シートの編集権限を付ける（シートの共有画面にメールアドレスを入れる）
 
