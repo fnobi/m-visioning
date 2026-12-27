@@ -10,6 +10,13 @@ import usePopupOperation from "~/common/usePopupOperation";
 import { percent } from "~/common/css-util";
 import { compact } from "@m-visioning/core/util/array-util";
 import { parseNumber } from "@m-visioning/core/util/parser-helper";
+import {
+  calcCardPaymentPlanList,
+  calcCardTerms,
+  calcRows,
+  type SimulatorRow,
+  calcDateParamInt
+} from "@m-visioning/core/util/simulator";
 import type BankSnapshot from "@m-visioning/core/schema/BankSnapshot";
 import type MoneyPlan from "@m-visioning/core/schema/MoneyPlan";
 import type MoneyBankAccount from "@m-visioning/core/schema/MoneyBankAccount";
@@ -21,14 +28,6 @@ import useMyMoneyStore from "~/feature/useMyMoneyStore";
 import useAsyncHandler from "~/feature/useAsyncHandler";
 import { useMyMoneyPlanTools } from "~/feature/money-plan-database";
 import useMonthCursor from "~/feature/useMonthCursor";
-import useSimulatorRows, {
-  calcMonthCodeFromDate,
-  calcRangeDayArray,
-  type MoneyPlanWithCardLink,
-  type CardTerm,
-  type SimulatorRow,
-  calcDateParamInt
-} from "~/feature/useSimulatorRows";
 import { useMyBankAccountTools } from "~/feature/bank-account-database";
 import useGraphRenderer from "~/feature/useGraphRenderer";
 import { usePlanListLabel } from "~/feature/plan-util";
@@ -170,54 +169,18 @@ const BankTableScene = ({
 
   const cardTerms = useMemo(
     () =>
-      (startDate
-        ? calcRangeDayArray(
-            Math.min(
+      startDate
+        ? calcCardTerms({
+            bankId,
+            startDate: Math.min(
               startDate,
               lastBankSnapshot ? lastBankSnapshot.timestamp : startDate
             ),
-            endDate
-          )
-        : []
-      )
-        .map(({ year, month, day }) =>
-          compact(
-            (cardList || []).map<CardTerm | null>(({ id, data: card }) => {
-              if (card.paymentDay !== day || card.bankId !== bankId) {
-                return null;
-              }
-
-              const termStartDate = new Date(
-                year,
-                month - 1 - card.paymentMonthOffset,
-                card.startDay
-              );
-              const termStart = termStartDate.getTime();
-              const termEndDate = new Date(termStart);
-              termEndDate.setMonth(termEndDate.getMonth() + 1);
-              const termEnd = termEndDate.getTime();
-
-              const snapshotList = (cardSnapshotList || []).filter(
-                ({ data: snapshot }) =>
-                  snapshot.cardId === id &&
-                  snapshot.timestamp >= termStart &&
-                  snapshot.timestamp < termEnd
-              );
-
-              return {
-                cardId: id,
-                label: card.label,
-                minAmount: card.minAmount,
-                paymentDate: { year, month, day },
-                sourceMonthCode: calcMonthCodeFromDate(termStartDate),
-                termStart,
-                termEnd,
-                snapshotList
-              };
-            })
-          )
-        )
-        .flat(),
+            endDate,
+            cardList: cardList || [],
+            cardSnapshotList: cardSnapshotList || []
+          })
+        : [],
     [startDate, lastBankSnapshot, endDate, cardList, bankId, cardSnapshotList]
   );
 
@@ -306,7 +269,6 @@ const BankTableScene = ({
     [clearPopup, popup, runAsyncHandler, writeMoneyPlan]
   );
 
-  const { calcRows, calcRowsFromCardTerm } = useSimulatorRows();
   const { calcPlanTitle, calcPlanSubTitle } = usePlanListLabel({
     bankList,
     cardList
@@ -314,42 +276,8 @@ const BankTableScene = ({
 
   const cardPaymentPlanList = useMemo(
     () =>
-      cardTerms.map<{
-        id: string;
-        data: MoneyPlanWithCardLink;
-      }>(t => {
-        const { cardId, paymentDate, sourceMonthCode, label, minAmount } = t;
-        const key = [sourceMonthCode, cardId].join("_");
-        const { amount } = calcRowsFromCardTerm({
-          ...t,
-          planList: planList || []
-        });
-        return {
-          id: key,
-          source: "card",
-          data: {
-            ...paymentDate,
-            repeat: null,
-            price: Math.max(-amount, minAmount),
-            label,
-            category: "",
-            from: {
-              type: "bank",
-              bankId
-            },
-            to: {
-              type: "output"
-            },
-            cardLink: cardId
-              ? {
-                  cardId,
-                  monthCode: sourceMonthCode
-                }
-              : undefined
-          }
-        };
-      }),
-    [bankId, calcRowsFromCardTerm, cardTerms, planList]
+      calcCardPaymentPlanList({ bankId, cardTerms, planList: planList || [] }),
+    [bankId, cardTerms, planList]
   );
 
   const sourcePlanList = useMemo(
@@ -371,7 +299,6 @@ const BankTableScene = ({
         sourcePlanList
       }),
     [
-      calcRows,
       lastBankSnapshot,
       bankSnapshotList,
       startDate,

@@ -2,6 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuthorizedUser } from "~/common/firebase-auth-tools";
 import usePopupOperation from "~/common/usePopupOperation";
 import { percent } from "~/common/css-util";
+import {
+  calcRows,
+  calcRowsFromCardTerm,
+  type SimulatorRow
+} from "@m-visioning/core/util/simulator";
 import type MoneyCardAccount from "@m-visioning/core/schema/MoneyCardAccount";
 import type CardSnapshot from "@m-visioning/core/schema/CardSnapshot";
 import type MoneyPlan from "@m-visioning/core/schema/MoneyPlan";
@@ -9,9 +14,6 @@ import { parseMoneyCardAccount } from "@m-visioning/core/schema/MoneyCardAccount
 import { useCardSnapshotList } from "~/feature/card-snapshot-database";
 import { type AppErrorParameter } from "~/feature/AppErrorParameter";
 import useMonthCursor from "~/feature/useMonthCursor";
-import useSimulatorRows, {
-  type SimulatorRow
-} from "~/feature/useSimulatorRows";
 import useAsyncHandler from "~/feature/useAsyncHandler";
 import useMyMoneyStore from "~/feature/useMyMoneyStore";
 import usePieChartRenderer from "~/feature/usePieChartRenderer";
@@ -116,8 +118,6 @@ const CardSnapshotListScene = ({
     onError: setStatusError
   });
 
-  const { calcRows, calcRowsFromCardTerm } = useSimulatorRows();
-
   useEffect(() => {
     setDraftTimestamp(Date.now());
   }, []);
@@ -136,7 +136,6 @@ const CardSnapshotListScene = ({
     });
     return res.rows;
   }, [
-    calcRowsFromCardTerm,
     cardId,
     cardSnapshotList,
     moneyPlanList,
@@ -157,7 +156,6 @@ const CardSnapshotListScene = ({
     });
     return res.rows;
   }, [
-    calcRows,
     cardId,
     moneyPlanList,
     monthCursor.minTimestamp,

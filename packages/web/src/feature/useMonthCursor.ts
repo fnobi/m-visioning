@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { calcMonthCodeFromDate } from "~/feature/useSimulatorRows";
+import { calcMonthCodeFromDate } from "@m-visioning/core/util/simulator";
 
 const useMonthCursor = ({
   monthCode: srcMonthCode,

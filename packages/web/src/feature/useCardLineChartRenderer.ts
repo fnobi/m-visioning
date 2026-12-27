@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { sortBy } from "@m-visioning/core/util/array-util";
-import { type SimulatorRow } from "~/feature/useSimulatorRows";
+import { type SimulatorRow } from "@m-visioning/core/util/simulator";
 import { THEME_COLOR } from "~/feature/emotion-mixin";
 
 const toPoints = (

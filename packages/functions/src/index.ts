@@ -3,6 +3,8 @@ import {
   HttpsError,
   onCall
 } from "firebase-functions/v2/https";
+import { onDocumentWritten } from "firebase-functions/v2/firestore";
+import { onSchedule } from "firebase-functions/v2/scheduler";
 import { setGlobalOptions } from "firebase-functions/v2";
 import { defineString } from "firebase-functions/params";
 import {
@@ -19,7 +21,17 @@ import {
   parseString,
   parseStringUnion
 } from "@m-visioning/core/util/parser-helper";
-import { fetchSheetValues, updateSheetCells } from "./sheets-client";
+import { buildExportTabs } from "@m-visioning/core/util/export-sheet";
+import coalesce from "./coalesce";
+import fetchExportSource from "./export-source";
+import {
+  fetchSheetValues,
+  replaceSheetTabs,
+  updateSheetCells
+} from "./sheets-client";
+
+// 締め日や予定の日付をWebと同じ日本時間で計算する
+process.env.TZ = "Asia/Tokyo";
 
 const ownerUid = defineString("OWNER_UID");
 const spreadsheetId = defineString("DRAFT_SPREADSHEET_ID");
@@ -74,3 +86,26 @@ export const resolveSnapshotDraft = onCall(async req => {
   }
   return { updated: rowNumbers.length };
 });
+
+const exportToSheet = coalesce(async () => {
+  const source = await fetchExportSource(ownerUid.value());
+  await replaceSheetTabs(
+    spreadsheetId.value(),
+    buildExportTabs(source, Date.now())
+  );
+});
+
+export const exportOnWrite = onDocumentWritten(
+  "users/{userId}/{collectionId}/{docId}",
+  async event => {
+    if (event.params.userId === ownerUid.value()) {
+      await exportToSheet();
+    }
+  }
+);
+
+// 予測は日付が変わると動く。更新時の書き出しに失敗したときの取り直しも兼ねる
+export const exportDaily = onSchedule(
+  { schedule: "7 0 * * *", timeZone: "Asia/Tokyo", retryCount: 3 },
+  () => exportToSheet()
+);
