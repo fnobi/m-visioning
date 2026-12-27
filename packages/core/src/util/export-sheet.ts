@@ -91,7 +91,10 @@ export const buildExportTabs = (
   const src: ExportSource = {
     ...source,
     bankList: sortBy(source.bankList, b => b.data.order),
-    cardList: sortBy(source.cardList, c => c.data.order)
+    cardList: sortBy(source.cardList, c => c.data.order),
+    // calcRowsは新しい順に並んでいる前提で、最後のログの金額を起点にする
+    bankSnapshotList: sortBy(source.bankSnapshotList, s => -s.data.timestamp),
+    cardSnapshotList: sortBy(source.cardSnapshotList, s => -s.data.timestamp)
   };
   const endDate = addMonths(now, FORECAST_MONTHS);
   const logStart = addMonths(now, -LOG_MONTHS);

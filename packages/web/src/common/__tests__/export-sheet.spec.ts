@@ -73,17 +73,15 @@ const source: ExportSource = {
       }
     }
   ],
+  // Firestoreからはドキュメントの順で届くので、時系列とは限らない
   cardSnapshotList: [
-    {
-      id: "k1",
-      data: {
-        cardId: "c1",
-        timestamp: at(2026, 12, 27, 2),
-        amount: -20000,
-        detail: []
-      }
-    }
-  ]
+    { id: "k0", timestamp: at(2026, 12, 20), amount: -15000 },
+    { id: "k1", timestamp: at(2026, 12, 27, 2), amount: -20000 },
+    { id: "k2", timestamp: at(2026, 12, 10), amount: -5000 }
+  ].map(({ id, timestamp, amount }) => ({
+    id,
+    data: { cardId: "c1", timestamp, amount, detail: [] }
+  }))
 };
 
 const tabs = buildExportTabs(source, at(2026, 12, 27, 10));
